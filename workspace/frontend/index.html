@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>arXiv CS Daily - 计算机科学每日论文</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- 页面头部 -->
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">arXiv CS Daily</h1>
+            <p class="subtitle">计算机科学领域最新研究论文</p>
+        </div>
+    </header>
+
+    <!-- 主要内容区域 -->
+    <main class="main">
+        <div class="container">
+            <!-- CS分类导航栏 -->
+            <nav class="category-nav">
+                <h2 class="nav-title">CS 分类</h2>
+                <div class="nav-container">
+                    <div class="nav-scroll">
+                        <button class="category-btn active" data-category="cs">
+                            <span class="category-icon">💻</span>
+                            <span class="category-name">全部 CS</span>
+                        </button>
+                        <button class="category-btn" data-category="cs.AI">
+                            <span class="category-icon">🤖</span>
+                            <span class="category-name">人工智能</span>
+                        </button>
+                        <button class="category-btn" data-category="cs.CV">
+                            <span class="category-icon">👁️</span>
+                            <span class="category-name">计算机视觉</span>
+                        </button>
+                        <button class="category-btn" data-category="cs.CL">
+                            <span class="category-icon">💬</span>
+                            <span class="category-name">计算语言学</span>
+                        </button>
+                        <button class="category-btn" data-category="cs.LG">
+                            <span class="category-icon">📊</span>
+                            <span class="category-name">机器学习</span>
+                        </button>
+                        <button class="category-btn" data-category="cs.NE">
+                            <span class="category-icon">🧠</span>
+                            <span class="category-name">神经网络</span>
+                        </button>
+                        <button class="category-btn" data-category="cs.SE">
+                            <span class="category-icon">⚙️</span>
+                            <span class="category-name">软件工程</span>
+                        </button>
+                        <button class="category-btn" data-category="cs.DC">
+                            <span class="category-icon">☁️</span>
+                            <span class="category-name">分布式计算</span>
+                        </button>
+                        <button class="category-btn" data-category="cs.CR">
+                            <span class="category-icon">🔒</span>
+                            <span class="category-name">密码学与安全</span>
+                        </button>
+                        <button class="category-btn" data-category="cs.DB">
+                            <span class="category-icon">🗄️</span>
+                            <span class="category-name">数据库</span>
+                        </button>
+                        <button class="category-btn" data-category="cs.PL">
+                            <span class="category-icon">🔧</span>
+                            <span class="category-name">编程语言</span>
+                        </button>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- 论文列表容器 -->
+            <section class="papers-section">
+                <div class="section-header">
+                    <h2 class="section-title">今日论文</h2>
+                    <div class="section-controls">
+                        <div class="loading-indicator" id="loadingIndicator">
+                            <span class="loading-spinner"></span>
+                            <span>加载中...</span>
+                        </div>
+                        <div class="papers-count" id="papersCount">
+                            <span id="countNumber">0</span> 篇论文
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 论文列表 -->
+                <div class="papers-container" id="papersContainer">
+                    <!-- 论文卡片将通过JavaScript动态加载 -->
+                    <div class="empty-state" id="emptyState">
+                        <div class="empty-icon">📚</div>
+                        <h3>暂无论文数据</h3>
+                        <p>请选择分类或稍后重试</p>
+                    </div>
+                </div>
+
+                <!-- 加载更多按钮 -->
+                <div class="load-more-container">
+                    <button class="load-more-btn" id="loadMoreBtn">
+                        <span>加载更多论文</span>
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- 页面底部 -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 arXiv CS Daily. 数据来源于 arXiv.org</p>
+        </div>
+    </footer>
+
+    <!-- 引入JavaScript文件 -->
+    <script src="api_service.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

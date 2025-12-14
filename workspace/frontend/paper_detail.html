@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>论文详情 - arXiv CS Daily</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <a href="index.html" class="logo">
+                    <h1>arXiv CS Daily</h1>
+                </a>
+                <nav class="nav">
+                    <a href="index.html" class="nav-link">返回主页</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="container">
+            <!-- 加载状态 -->
+            <div id="loadingState" class="loading-state">
+                <div class="loading-spinner"></div>
+                <p>正在加载论文详情...</p>
+            </div>
+
+            <!-- 错误状态 -->
+            <div id="errorState" class="error-state" style="display: none;">
+                <div class="error-icon">⚠️</div>
+                <h3>加载失败</h3>
+                <p id="errorMessage">无法加载论文详情</p>
+                <button onclick="window.history.back()" class="btn btn-secondary">返回</button>
+            </div>
+
+            <!-- 论文详情内容 -->
+            <div id="paperDetail" class="paper-detail" style="display: none;">
+                <div class="paper-header">
+                    <h1 id="paperTitle" class="paper-title"></h1>
+                    <div id="paperAuthors" class="paper-authors"></div>
+                    <div class="paper-meta">
+                        <span id="paperId" class="paper-id"></span>
+                        <span id="paperDate" class="paper-date"></span>
+                        <span id="paperCategory" class="paper-category"></span>
+                    </div>
+                </div>
+
+                <div class="paper-actions">
+                    <a id="pdfLink" href="#" target="_blank" class="btn btn-primary">
+                        📄 查看PDF
+                    </a>
+                    <button id="copyBibtexBtn" class="btn btn-secondary">
+                        📋 复制BibTeX
+                    </button>
+                    <button id="copyCitationBtn" class="btn btn-secondary">
+                        📝 复制引用
+                    </button>
+                </div>
+
+                <div class="paper-content">
+                    <section class="abstract-section">
+                        <h2>摘要</h2>
+                        <p id="paperAbstract" class="abstract-text"></p>
+                    </section>
+
+                    <section class="citation-section">
+                        <h2>引用格式</h2>
+                        <div class="citation-tabs">
+                            <button class="tab-btn active" data-tab="bibtex">BibTeX</button>
+                            <button class="tab-btn" data-tab="citation">标准格式</button>
+                        </div>
+                        <div class="citation-content">
+                            <div id="bibtexTab" class="tab-content active">
+                                <pre id="bibtexContent" class="citation-code"></pre>
+                            </div>
+                            <div id="citationTab" class="tab-content">
+                                <pre id="citationContent" class="citation-text"></pre>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 arXiv CS Daily. 基于 arXiv API 构建。</p>
+        </div>
+    </footer>
+
+    <!-- 引入API服务 -->
+    <script src="api_service.js"></script>
+    
+    <script>
+        // 论文详情页逻辑
+        class PaperDetailPage {
+            constructor() {
+                this.paperId = this.getPaperIdFromUrl();
+                this.paperData = null;
+                
+                if (!this.paperId) {
+                    this.showError('未找到论文ID');
+                    return;
+                }
+                
+                this.initializeElements();
+                this.bindEvents();
+                this.loadPaperDetail();
+            }
+
+            initializeElements() {
+                // 主要元素
+                this.loadingState = document.getElementById('loadingState');
+                this.errorState = document.getElementById('errorState');
+                this.paperDetail = document.getElementById('paperDetail');
+                this.errorMessage = document.getElementById('errorMessage');
+                
+                // 论文内容元素
+                this.paperTitle = document.getElementById('paperTitle');
+                this.paperAuthors = document.getElementById('paperAuthors');
+                this.paperIdElement = document.getElementById('paperId');
+                this.paperDate = document.getElementById('paperDate');
+                this.paperCategory = document.getElementById('paperCategory');
+                this.paperAbstract = document.getElementById('paperAbstract');
+                this.pdfLink = document.getElementById('pdfLink');
+                
+                // 引用相关元素
+                this.bibtexContent = document.getElementById('bibtexContent');
+                this.citationContent = document.getElementById('citationContent');
+                this.copyBibtexBtn = document.getElementById('copyBibtexBtn');
+                this.copyCitationBtn = document.getElementById('copyCitationBtn');
+                
+                // 标签页元素
+                this.tabBtns = document.querySelectorAll('.tab-btn');
+                this.tabContents = document.querySelectorAll('.tab-content');
+            }
+
+            bindEvents() {
+                // 复制按钮事件
+                this.copyBibtexBtn.addEventListener('click', () => {
+                    this.copyToClipboard(this.paperData.bibtex, 'BibTeX');
+                });
+                
+                this.copyCitationBtn.addEventListener('click', () => {
+                    this.copyToClipboard(this.paperData.citation, '引用格式');
+                });
+                
+                // 标签页切换事件
+                this.tabBtns.forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        this.switchTab(e.target.dataset.tab);
+                    });
+                });
+            }
+
+            getPaperIdFromUrl() {
+                const urlParams = new URLSearchParams(window.location.search);
+                return urlParams.get('id');
+            }
+
+            async loadPaperDetail() {
+                this.showLoading();
+                
+                try {
+                    this.paperData = await ApiService.getPaperDetail(this.paperId);
+                    this.displayPaperDetail();
+                    this.hideLoading();
+                } catch (error) {
+                    console.error('加载论文详情失败:', error);
+                    this.showError('加载论文详情失败: ' + error.message);
+                }
+            }
+
+            displayPaperDetail() {
+                if (!this.paperData) return;
+
+                // 设置基本信息
+                this.paperTitle.textContent = this.paperData.title || '无标题';
+                this.paperIdElement.textContent = this.paperData.id;
+                
+                // 设置作者
+                if (this.paperData.authors && this.paperData.authors.length > 0) {
+                    this.paperAuthors.textContent = this.paperData.authors.join(', ');
+                } else {
+                    this.paperAuthors.textContent = '未知作者';
+                }
+                
+                // 设置日期
+                if (this.paperData.published) {
+                    const date = new Date(this.paperData.published);
+                    this.paperDate.textContent = date.toLocaleDateString('zh-CN');
+                } else {
+                    this.paperDate.textContent = '未知日期';
+                }
+                
+                // 设置分类
+                if (this.paperData.categories && this.paperData.categories.length > 0) {
+                    this.paperCategory.textContent = this.paperData.categories.join(', ');
+                } else {
+                    this.paperCategory.textContent = '未分类';
+                }
+                
+                // 设置摘要
+                this.paperAbstract.textContent = this.paperData.abstract || '暂无摘要';
+                
+                // 设置PDF链接
+                if (this.paperData.pdf_url) {
+                    this.pdfLink.href = this.paperData.pdf_url;
+                } else {
+                    this.pdfLink.style.display = 'none';
+                }
+                
+                // 设置引用内容
+                if (this.paperData.bibtex) {
+                    this.bibtexContent.textContent = this.paperData.bibtex;
+                }
+                
+                if (this.paperData.citation) {
+                    this.citationContent.textContent = this.paperData.citation;
+                }
+                
+                // 显示论文详情
+                this.paperDetail.style.display = 'block';
+            }
+
+            switchTab(tabName) {
+                // 更新标签按钮状态
+                this.tabBtns.forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.tab === tabName);
+                });
+                
+                // 更新标签内容状态
+                this.tabContents.forEach(content => {
+                    content.classList.toggle('active', content.id === tabName + 'Tab');
+                });
+            }
+
+            async copyToClipboard(text, type) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    this.showCopySuccess(type);
+                } catch (error) {
+                    console.error('复制失败:', error);
+                    this.showCopyError(type);
+                }
+            }
+
+            showCopySuccess(type) {
+                const originalText = type === 'BibTeX' ? '📋 复制BibTeX' : '📝 复制引用';
+                const button = type === 'BibTeX' ? this.copyBibtexBtn : this.copyCitationBtn;
+                
+                button.textContent = '✅ 已复制';
+                setTimeout(() => {
+                    button.textContent = originalText;
+                }, 2000);
+            }
+
+            showCopyError(type) {
+                const originalText = type === 'BibTeX' ? '📋 复制BibTeX' : '📝 复制引用';
+                const button = type === 'BibTeX' ? this.copyBibtexBtn : this.copyCitationBtn;
+                
+                button.textContent = '❌ 复制失败';
+                setTimeout(() => {
+                    button.textContent = originalText;
+                }, 2000);
+            }
+
+            showLoading() {
+                this.loadingState.style.display = 'block';
+                this.errorState.style.display = 'none';
+                this.paperDetail.style.display = 'none';
+            }
+
+            hideLoading() {
+                this.loadingState.style.display = 'none';
+            }
+
+            showError(message) {
+                this.loadingState.style.display = 'none';
+                this.paperDetail.style.display = 'none';
+                this.errorState.style.display = 'block';
+                this.errorMessage.textContent = message;
+            }
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            new PaperDetailPage();
+        });
+    </script>
+</body>
+</html>
